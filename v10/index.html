@@ -962,6 +962,7 @@
       else document.getElementById('boss-container').style.display = 'none';
       hintOn = level <= 3;      // 前 3 關預設顯示提示，之後逐步淡出
       syncHintBtn();
+      document.querySelectorAll('.key.hint').forEach(k => k.classList.remove('hint'));
       hintedId = null;
       shownPhase = -1;
       const gc = document.getElementById('game-canvas');
@@ -1346,7 +1347,7 @@
         if (c) id = keyId(c.toUpperCase());
       }
       if (id === hintedId) return;
-      if (hintedId) { const o = document.getElementById(hintedId); if (o) o.classList.remove('hint'); }
+      document.querySelectorAll('.key.hint').forEach(k => k.classList.remove('hint'));
       if (id) { const n = document.getElementById(id); if (n) n.classList.add('hint'); }
       hintedId = id;
     }
