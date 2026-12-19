@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SpellCraft Typing 鍵盤魔導士</title>
+  <style>
+    :root {
+      --bg-color: #0b090e;
+      --panel-bg: rgba(26, 18, 14, 0.92);
+      --border-gold: #d4af37;
+      --border-dark-gold: #8a6d20;
+      --text-gold: #fde047;
+      --text-main: #f3f4f6;
+      --danger: #ef4444;
+      --parchment-bg: #f5e6c8;
+      --parchment-text: #2a1a08;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; touch-action: manipulation; }
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      border: 3px solid var(--border-gold);
+      border-radius: 12px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.9), inset 0 0 15px rgba(212,175,55,0.3);
+      overflow: hidden;
+      background: #120e0b;
+    }
+
+    header {
+      width: 100%;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, #3d2a1d, #1c120c);
+      border-bottom: 2px solid var(--border-gold);
+    }
+    .title { 
+      font-size: 18px; 
+      font-weight: bold; 
+      color: var(--text-gold); 
+      text-shadow: 0 0 10px rgba(212,175,55,0.7); 
+      letter-spacing: 1px; 
+    }
+    .hud { display: flex; gap: 15px; font-size: 14px; }
+    .hud-val { color: #38bdf8; font-weight: bold; font-family: monospace; }
+    
+    #game-canvas {
+      width: 100%;
+      height: 380px;
+      position: relative;
+      overflow: hidden;
+      background: #131018;
+    }
+
+    #bg-art-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #boss-container {
+      position: absolute;
+      top: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 6;
+      background: rgba(10, 8, 12, 0.85);
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+    }
+    .boss-sprite { font-size: 52px; filter: drop-shadow(0 0 12px #ef4444); animation: bossFloat 2s infinite alternate ease-in-out; }
+    .boss-sprite.abyssal { filter: drop-shadow(0 0 20px #a855f7) drop-shadow(0 0 30px #7e22ce); }
+    
+    .boss-bar-bg { width: 240px; height: 16px; background: rgba(0,0,0,0.9); border: 2px solid var(--border-gold); border-radius: 8px; overflow: hidden; }
+    .boss-bar-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.2s; }
+    .boss-bar-fill.abyssal-fill { background: linear-gradient(90deg, #9333ea, #ec4899); }
+    
+    .boss-name { font-size: 14px; color: #fca5a5; font-weight: bold; text-shadow: 0 0 6px #000; letter-spacing: 1.5px; }
+
+    @keyframes bossFloat {
+      from { transform: translateY(0); }
+      to { transform: translateY(8px); }
+    }
+
+    #mage-staff-container {
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      width: 60px;
+      height: 100px;
+      margin-left: -30px;
+      z-index: 5;
+      transform-origin: bottom center;
+      transition: transform 0.15s ease-out;
+      pointer-events: none;
+    }
+    .staff-orb {
+      width: 24px;
+      height: 24px;
+      background: radial-gradient(circle, #e0f2fe 10%, #0284c7 60%, #0369a1 100%);
+      border-radius: 50%;
+      position: absolute;
+      top: 10px;
+      left: 18px;
+      box-shadow: 0 0 15px #38bdf8, 0 0 25px #0284c7;
+      animation: orbGlow 1.5s infinite alternate;
+    }
+    .staff-head {
+      width: 40px;
+      height: 35px;
+      border: 3px solid #78350f;
+      border-bottom: none;
+      border-radius: 20px 20px 0 0;
+      position: absolute;
+      top: 5px;
+      left: 10px;
+      box-shadow: inset 0 0 5px #000;
+    }
+    .staff-handle {
+      width: 6px;
+      height: 65px;
+      background: linear-gradient(to bottom, #451a03, #1c0d02);
+      position: absolute;
+      top: 35px;
+      left: 27px;
+      border-radius: 3px;
+    }
+
+    @keyframes orbGlow {
+      from { box-shadow: 0 0 10px #38bdf8; }
+      to { box-shadow: 0 0 22px #38bdf8, 0 0 30px #60a5fa; }
+    }
+
+    .fireball-container {
+      position: absolute;
+      min-width: 60px;
+      height: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 3;
+    }
+    .fire-tail {
+      width: 24px;
+      height: 30px;
+      background: linear-gradient(to top, rgba(249, 115, 22, 0.9), rgba(239, 68, 68, 0.6), transparent);
+      border-radius: 50% 50% 20% 20%;
+      filter: blur(2px);
+      animation: flameFlicker 0.2s infinite alternate;
+      margin-bottom: -10px;
+    }
+    .fireball-head {
+      min-width: 52px;
+      height: 48px;
+      padding: 0 16px;
+      background: radial-gradient(circle, #fff7ed 10%, #f97316 50%, #dc2626 90%);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #0f172a;
+      box-shadow: 0 0 15px #f97316, 0 0 30px #ef4444;
+      border: 2px solid #ffedd5;
+      text-shadow: 0 0 3px #fff;
+      z-index: 2;
+      letter-spacing: 1.5px;
+      white-space: nowrap;
+      font-family: monospace;
+    }
+    .typed-char { color: #22c55e; text-shadow: 0 0 5px #4ade80; font-weight: 900; }
+
+    @keyframes flameFlicker {
+      0% { transform: scaleX(0.9) scaleY(1); opacity: 0.8; }
+      100% { transform: scaleX(1.1) scaleY(1.2); opacity: 1; }
+    }
+
+    .water-orb {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      background: radial-gradient(circle, #ffffff 20%, #38bdf8 60%, #0284c7 100%);
+      border-radius: 50%;
+      box-shadow: 0 0 15px #38bdf8, 0 0 25px #0284c7;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .explosion {
+      position: absolute;
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #38bdf8 40%, #f97316 70%, transparent 100%);
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: explode 0.3s ease-out forwards;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    @keyframes explode {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+      50% { opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(10, 8, 12, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      z-index: 10;
+    }
+
+    .parchment-card {
+      background: var(--parchment-bg);
+      color: var(--parchment-text);
+      border: 3px solid #785a22;
+      border-radius: 12px;
+      padding: 24px 32px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.9), inset 0 0 20px rgba(184, 134, 11, 0.2);
+      text-align: center;
+      max-width: 480px;
+      width: 90%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 12px 36px;
+      background: linear-gradient(135deg, #785a22, #3d2a1d);
+      border: 2px solid var(--border-gold);
+      border-radius: 8px;
+      color: #fef08a;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(212,175,55,0.4);
+    }
+    .btn:active { transform: scale(0.95); }
+
+    .keyboard {
+      width: 100%;
+      background: linear-gradient(180deg, #241a13, #120c08);
+      border-top: 2px solid var(--border-gold);
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.8);
+    }
+    .key-row { display: flex; justify-content: center; gap: 5px; }
+    .key {
+      flex: 1;
+      max-width: 48px;
+      height: 48px;
+      background: linear-gradient(145deg, #36281e, #1c140e);
+      border: 1px solid var(--border-dark-gold);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 17px;
+      color: #e5e7eb;
+      transition: all 0.1s ease;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.7);
+    }
+    .key.active {
+      background: var(--border-gold);
+      color: #000;
+      box-shadow: 0 0 18px var(--text-gold);
+      transform: scale(0.92);
+    }
+
+    .heatmap-box {
+      background: #ebd8b3;
+      border: 2px solid #8a6d20;
+      border-radius: 8px;
+      padding: 12px 16px;
+      width: 100%;
+      font-size: 14px;
+      text-align: left;
+      color: #2a1a08;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .heatmap-tag {
+      display: inline-block;
+      background: #dc2626;
+      border: 1px solid #991b1b;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin: 3px;
+      font-weight: bold;
+      font-size: 13px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* ---- v6：指法顏色與提示 ---- */
+    .key { border-color: var(--fc, var(--border-dark-gold)); box-shadow: 0 3px 6px rgba(0,0,0,0.7), inset 0 -4px 0 var(--fc, transparent); }
+    .key.hint { background: var(--fc, #d4af37); color: #0b090e; transform: translateY(-3px) scale(1.07); animation: hintPulse 0.8s infinite alternate; }
+    @keyframes hintPulse {
+      from { box-shadow: 0 0 6px var(--fc, #d4af37), inset 0 -4px 0 rgba(0,0,0,0.25); }
+      to   { box-shadow: 0 0 22px var(--fc, #d4af37), 0 0 34px var(--fc, #d4af37), inset 0 -4px 0 rgba(0,0,0,0.25); }
+    }
+    .key.space { max-width: 260px; height: 34px; font-size: 13px; letter-spacing: 3px; }
+    .finger-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 8px 8px 6px; background: #1a120d; border-top: 2px solid var(--border-gold); font-family: system-ui, sans-serif; font-size: 11px; }
+    .finger-bar + .keyboard { border-top: 1px solid var(--border-dark-gold); }
+    #finger-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; color: #e5e7eb; }
+    .chip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .hint-btn { background: #3d2a1d; color: #fef08a; border: 1px solid var(--border-gold); border-radius: 6px; padding: 3px 10px; font-size: 11px; cursor: pointer; }
+
+    /* ---- v7：特效與 3D Boss ---- */
+    #fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+    #boss-container { background: none; border: none; box-shadow: none; padding: 0; top: 6px; pointer-events: none; }
+    .boss-name { text-shadow: 0 0 6px #000, 0 0 12px #000; }
+    #boss3d { margin-top: -4px; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.7)); }
+    .fireball-container { z-index: 7; }
+    .fireball-container.abyss .fireball-head { background: radial-gradient(circle, #faf5ff 10%, #a855f7 50%, #6b21a8 90%); box-shadow: 0 0 15px #a855f7, 0 0 30px #7e22ce; }
+    .fireball-container.abyss .fire-tail { background: linear-gradient(to top, rgba(168,85,247,0.9), rgba(126,34,206,0.6), transparent); }
+    #game-canvas.boss5 { box-shadow: inset 0 0 90px rgba(220,38,38,0.35); }
+    #game-canvas.boss6 { box-shadow: inset 0 0 90px rgba(147,51,234,0.45); }
+    @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-5px,2px); } 50% { transform: translate(5px,-2px); } 75% { transform: translate(-3px,-2px); } }
+    #game-canvas.shake { animation: shake 0.3s; }
+
+    /* ---- v8：解鎖提示 ---- */
+    #unlock-banner { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 8; pointer-events: none; padding: 8px 18px; border: 2px solid var(--border-gold); border-radius: 10px; background: rgba(20,12,8,0.88); color: var(--text-gold); font-weight: bold; font-size: 16px; opacity: 0; white-space: nowrap; }
+    #unlock-banner.show { animation: bannerIn 2.4s ease-out; }
+    @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%,-30%) scale(0.8); } 12% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* ---- v9：選關 ---- */
+    #stage-select { display: flex; gap: 4px; justify-content: center; }
+    .stage-btn { width: 62px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; background: #3d2a1d; color: #fef08a; border: 1px solid var(--border-gold); border-radius: 6px; cursor: pointer; font-size: 10px; font-family: system-ui, sans-serif; }
+    .stage-btn b { font-size: 14px; } .stage-btn em { font-style: normal; font-size: 12px; }
+    .stage-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .stage-btn:not(:disabled):hover { background: #5a3d28; }
+
+    /* ---- v10：鍵盤熱點 ---- */
+    .key { position: relative; }
+    .key::before { content: ''; position: absolute; inset: 0; border-radius: 5px; background: rgba(239,68,68,var(--heat, 0)); pointer-events: none; }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <header>
+      <div class="title">✨ SpellCraft Typing</div>
+      <div class="hud">
+        <div>HP: <span id="hp-val" class="hud-val" style="color:var(--danger);">100</span></div>
+        <div>WPM: <span id="wpm-val" class="hud-val">0</span></div>
+        <div>ACC: <span id="acc-val" class="hud-val">100%</span></div>
+        <div>分: <span id="score-val" class="hud-val">0</span></div>
+        <div>關: <span id="level-val" class="hud-val">1/6</span></div>
+      </div>
+    </header>
+
+    <div id="game-canvas">
+      <canvas id="bg-art-canvas"></canvas>
+      <canvas id="fx-canvas"></canvas>
+      <div id="unlock-banner"></div>
+
+      <div id="boss-container">
+        <div class="boss-name" id="boss-title-text">🐉 遠古魔龍 (BOSS)</div>
+        <div class="boss-bar-bg"><div class="boss-bar-fill" id="boss-hp-fill"></div></div>
+        <div class="boss-sprite" id="boss-icon">🐉</div>
+      </div>
+
+      <div id="mage-staff-container">
+        <div class="staff-head"></div>
+        <div class="staff-orb"></div>
+        <div class="staff-handle"></div>
+      </div>
+      
+      <div id="start-screen" class="overlay">
+        <div class="parchment-card">
+          <h1 style="color: #581c87; font-size: 24px; font-weight: bold;">🏰 魔法學院鍵盤試煉</h1>
+          <p style="font-size: 14px; line-height: 1.6; color: #3b2005;">
+            揮舞水元素法杖擊退烈焰火球！<br>
+            <b>Stage 1： Home Row 基準鍵特訓（從 F J 開始，逐步解鎖）</b><br>🎨 鍵盤顏色＝該用哪根手指，跟著亮起的鍵打！
+          </p>
+          <button class="btn" id="start-btn">開始詠唱試煉</button>
+          <div id="stage-select"></div>
+          <button class="hint-btn" id="reset-btn" style="font-size:10px; opacity:0.7;">清除存檔與弱點紀錄</button>
+          <span style="font-size: 11px; color: #78350f; opacity: 0.55;">Demo：F8 跳關｜F9 全解鎖｜Tab 切換提示｜Esc 選關｜Enter 開始／繼續</span>
+        </div>
+      </div>
+
+      <div id="level-up-screen" class="overlay" style="display: none;">
+        <div class="parchment-card">
+          <h1 style="color: #0369a1; font-size: 24px; font-weight: bold;">✨ 關卡突破！</h1>
+          <p style="color: #713f12; font-size: 18px; font-weight: bold;" id="rank-title-text"></p>
+          <p style="font-size: 14px; line-height: 1.5; color: #3b2005;" id="level-up-desc"></p>
+          <button class="btn" id="next-level-btn">進入下一關</button>
+        </div>
+      </div>
+
+      <div id="retry-screen" class="overlay" style="display: none;">
+        <div class="parchment-card">
+          <h1 style="color: #7c2d12; font-size: 24px; font-weight: bold;">⚔️ 差一點就過關！</h1>
+          <p id="retry-desc" style="font-size: 14px; line-height: 1.6; color: #3b2005;"></p>
+          <button class="btn" id="retry-btn">重練本關</button>
+          <button class="btn" id="skip-btn" style="display:none; font-size:14px; padding:8px 20px;">先繼續下一關</button>
+        </div>
+      </div>
+
+      <div id="gameover-screen" class="overlay" style="display: none;">
+        <div class="parchment-card">
+          <h1 id="end-title" style="color: #7c2d12; font-size: 24px; font-weight: bold;">試煉結果</h1>
+          <p id="end-desc" style="font-size: 15px; line-height: 1.5; color: #3b2005;"></p>
+          
+          <div class="heatmap-box" id="heatmap-panel">
+            <div style="font-weight:bold; margin-bottom:6px; color:#1c0d02;">📊 學習效益與錯字熱點分析 (Heatmap)</div>
+            <div id="heatmap-content" style="color:#2a1a08;">系統分析中...</div>
+          </div>
+
+          <button class="btn" id="restart-btn">重新嘗試</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="finger-bar"><span id="finger-chips"></span><button class="hint-btn" id="hint-btn">🎯 指法提示：開（Tab）</button><button class="hint-btn" id="menu-btn">☰ 選關（Esc）</button></div>
+    <div class="keyboard" id="virtual-keyboard"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    function drawMedievalBackground() {
+      const cvs = document.getElementById('bg-art-canvas');
+      const ctx = cvs.getContext('2d');
+      cvs.width = cvs.parentElement.clientWidth;
+      cvs.height = cvs.parentElement.clientHeight;
+
+      const w = cvs.width;
+      const h = cvs.height;
+
+      const skyGradient = ctx.createLinearGradient(0, 0, 0, h);
+      skyGradient.addColorStop(0, '#110b1a');
+      skyGradient.addColorStop(0.5, '#2a1a2e');
+      skyGradient.addColorStop(0.8, '#59323c');
+      skyGradient.addColorStop(1, '#824936');
+      ctx.fillStyle = skyGradient;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = '#221526';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.7);
+      ctx.lineTo(w * 0.2, h * 0.5);
+      ctx.lineTo(w * 0.45, h * 0.65);
+      ctx.lineTo(w * 0.75, h * 0.48);
+      ctx.lineTo(w, h * 0.68);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.fill();
+
+      ctx.fillStyle = '#160d19';
+      ctx.fillRect(w * 0.1, h * 0.4, 45, h * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.1 - 5, h * 0.4);
+      ctx.lineTo(w * 0.1 + 22.5, h * 0.22);
+      ctx.lineTo(w * 0.1 + 50, h * 0.4);
+      ctx.fill();
+
+      ctx.fillRect(w * 0.8, h * 0.3, 60, h * 0.7);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.8 - 8, h * 0.3);
+      ctx.lineTo(w * 0.8 + 30, h * 0.1);
+      ctx.lineTo(w * 0.8 + 68, h * 0.3);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.8);
+      ctx.lineTo(w * 0.15, h * 0.65);
+      ctx.lineTo(w * 0.3, h * 0.78);
+      ctx.lineTo(w * 0.5, h * 0.62);
+      ctx.lineTo(w * 0.68, h * 0.75);
+      ctx.lineTo(w * 0.85, h * 0.6);
+      ctx.lineTo(w, h * 0.72);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 8;
+      
+      const windowPositions = [
+        [w * 0.12, h * 0.48], [w * 0.14, h * 0.55],
+        [w * 0.82, h * 0.38], [w * 0.85, h * 0.46], [w * 0.82, h * 0.55],
+        [w * 0.22, h * 0.72], [w * 0.42, h * 0.70], [w * 0.62, h * 0.74]
+      ];
+      windowPositions.forEach(([wx, wy]) => {
+        ctx.fillRect(wx, wy, 8, 12);
+      });
+      ctx.shadowBlur = 0;
+    }
+
+    const keysLayout = [
+      ["Q","W","E","R","T","Y","U","I","O","P"],
+      ["A","S","D","F","G","H","J","K","L",";"],
+      ["Z","X","C","V","B","N","M"],
+      [" "]
+    ];
+
+    // 標準指法：每根手指負責的鍵與顏色
+    const FINGERS = {
+      LP: { name: '左小指',   color: '#ec4899', keys: 'QAZ' },
+      LR: { name: '左無名指', color: '#f97316', keys: 'WSX' },
+      LM: { name: '左中指',   color: '#eab308', keys: 'EDC' },
+      LI: { name: '左食指',   color: '#22c55e', keys: 'RFVTGB' },
+      RI: { name: '右食指',   color: '#06b6d4', keys: 'YHNUJM' },
+      RM: { name: '右中指',   color: '#3b82f6', keys: 'IK' },
+      RR: { name: '右無名指', color: '#8b5cf6', keys: 'OL' },
+      RP: { name: '右小指',   color: '#d946ef', keys: 'P;' }
+    };
+    function fingerOf(k) {
+      for (const f in FINGERS) if (FINGERS[f].keys.includes(k)) return f;
+      return null;
+    }
+    const keyId = k => k === ';' ? 'key-semicolon' : (k === ' ' ? 'key-space' : `key-${k}`);
+
+    const levelKeyPool = {
+      1: ["A","S","D","F","G","H","J","K","L",";"],
+      2: ["Q","W","E","R","T","Y","U","I","O","P"],
+      3: ["Z","X","C","V","B","N","M"],
+      4: ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z",";"],
+      5: ["fire", "water", "spell", "heal", "shield", "mana", "storm", "spark", "frost", "sword"],
+      6: ["blizzard", "lightning", "explosion", "water splash", "icicle edge", "flood flash", "icicle field", "ice smash", "frost breath"]
+    };
+
+    // 關卡過關條件：1~4 關為擊殺數；5~6 關為 Boss 血量 / 每字 20 傷害
+    const STAGE_HITS = { 1: 20, 2: 20, 3: 16, 4: 12 };
+    const BOSS_DMG = 20;
+    const stageNeed = l => l <= 4 ? STAGE_HITS[l] : (l === 5 ? 120 : 180) / BOSS_DMG;
+    // 單關理論滿分（combo 全程不中斷），用來讓每一關的評級門檻公平
+    const stageMax = l => { const n = stageNeed(l); return 15 * n + 3 * n * (n + 1) / 2; };
+
+    const STAGE_DESC = {
+      1: "你已熟練 Home Row 基準鍵！準備進入 Stage 2 挑戰上排字母（QWERTYUIOP）！",
+      2: "上排字母掌控完美！準備進入 Stage 3 挑戰下排字母（ZXCVBNM）！",
+      3: "三排單排指法全部上手！準備進入 Stage 4：用學過的字母拼出短單字，為魔法咒語暖身！",
+      4: "全鍵盤盲打基礎扎實！準備進入 Stage 5 迎戰【遠古魔龍】（基礎常用單字詠唱）！",
+      5: "遠古魔龍狂暴突破！升級為【深淵魔龍】！準備迎接 Stage 6 終極專有名詞組合咒語試煉！"
+    };
+
+    function initKeyboard() {
+      const container = document.getElementById('virtual-keyboard');
+      container.innerHTML = '';
+      keysLayout.forEach(row => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'key-row';
+        row.forEach(k => {
+          const keyDiv = document.createElement('div');
+          keyDiv.className = k === ' ' ? 'key space' : 'key';
+          keyDiv.id = keyId(k);
+          keyDiv.innerText = k === ' ' ? 'SPACE' : k;
+          const f = fingerOf(k);
+          if (f) keyDiv.style.setProperty('--fc', FINGERS[f].color);
+
+          const handleInput = (e) => {
+            e.preventDefault();
+            handleKeyPress(k);
+          };
+          keyDiv.addEventListener('touchstart', handleInput, { passive: false });
+          keyDiv.addEventListener('click', handleInput);
+          rowDiv.appendChild(keyDiv);
+        });
+        container.appendChild(rowDiv);
+      });
+
+      const chips = document.getElementById('finger-chips');
+      chips.innerHTML = Object.keys(FINGERS).map(f =>
+        `<span class="chip"><i style="background:${FINGERS[f].color}"></i>${FINGERS[f].name}</span>`
+      ).join('');
+    }
+
+    let hp = 100, score = 0, levelScore = 0, combo = 0, level = 1, levelHits = 0, isPlaying = false;
+    let bossHp = 100, maxBossHp = 100;
+    let enemies = [];
+    let waterSpells = [];
+    let activeTarget = null;
+    let lastSpawnedWord = "";
+    let gameInterval = null, spawnInterval = null;
+
+    // 全程統計（只計算實際遊玩時間，過關畫面不算）
+    let totalKeystrokes = 0, correctKeystrokes = 0, totalMs = 0;
+    // 單關統計（評級與 HUD 用）
+    let stageKeystrokes = 0, stageCorrect = 0, stageMs = 0, stageErrors = {};
+    let errorHeatmap = {};
+    let lastTick = 0, lastHud = 0, lastWin = false, hintOn = true, hintedId = null;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playFireSwoosh() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function playSteamExplosion() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      
+      const bufferSize = audioCtx.sampleRate * 0.25;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1200, audioCtx.currentTime);
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audioCtx.destination);
+      noise.start();
+
+      const osc = audioCtx.createOscillator();
+      const expGain = audioCtx.createGain();
+      osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.2);
+      expGain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      expGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+
+      osc.connect(expGain);
+      expGain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+
+    // ===== v7：動態背景特效（星空、月光、霧、餘燼、爆炸粒子） =====
+    const fx = { cvs: null, ctx: null, stars: [], embers: [], parts: [] };
+    const newEmber = (w, h, init) => ({ x: Math.random() * w, y: init ? Math.random() * h : h + 6, v: 0.25 + Math.random() * 0.6, d: Math.random() * 6.28, r: 1 + Math.random() * 1.8 });
+    function sizeFX() {
+      const p = fx.cvs.parentElement;
+      fx.cvs.width = p.clientWidth; fx.cvs.height = p.clientHeight;
+      const w = fx.cvs.width, h = fx.cvs.height;
+      fx.stars = Array.from({ length: 70 }, () => ({ x: Math.random() * w, y: Math.random() * h * 0.45, r: Math.random() * 1.4 + 0.4, p: Math.random() * 6.28 }));
+      fx.embers = Array.from({ length: 26 }, () => newEmber(w, h, true));
+    }
+    function burst(x, y) {
+      const hot = level === 6 ? ['#e9d5ff', '#c084fc', '#a855f7'] : ['#ffffff', '#7dd3fc', '#fdba74'];
+      for (let i = 0; i < 16; i++) {
+        const a = Math.random() * 6.28, s = 1 + Math.random() * 3.2;
+        fx.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.6, life: 1, c: hot[i % 3] });
+      }
+    }
+    function loopFX(ts) {
+      requestAnimationFrame(loopFX);
+      const ctx = fx.ctx, w = fx.cvs.width, h = fx.cvs.height, t = ts / 1000;
+      ctx.clearRect(0, 0, w, h);
+      fx.stars.forEach(s => { ctx.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(t * 1.2 + s.p)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x, s.y, s.r, s.r); });
+      ctx.globalAlpha = 1;
+      const mx = w * 0.62, my = h * 0.17, mg = ctx.createRadialGradient(mx, my, 3, mx, my, 70);
+      mg.addColorStop(0, 'rgba(255,250,225,0.95)'); mg.addColorStop(0.2, 'rgba(255,240,200,0.45)'); mg.addColorStop(1, 'rgba(255,240,200,0)');
+      ctx.fillStyle = mg; ctx.fillRect(mx - 70, my - 70, 140, 140);
+      for (let i = 0; i < 6; i++) {
+        const x = ((i * w / 5 + t * (6 + i * 2)) % (w + 300)) - 150, y = h * (0.66 + (i % 3) * 0.07);
+        const g = ctx.createRadialGradient(x, y, 5, x, y, 130);
+        g.addColorStop(0, 'rgba(190,160,210,0.12)'); g.addColorStop(1, 'rgba(190,160,210,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - 130, y - 130, 260, 260);
+      }
+      const ec = level === 6 ? '196,132,252' : '251,146,60';
+      fx.embers.forEach((e, i) => {
+        e.y -= e.v; e.x += Math.sin(t * 1.5 + e.d) * 0.4;
+        if (e.y < -6) fx.embers[i] = newEmber(w, h, false);
+        ctx.fillStyle = `rgba(${ec},${0.25 + 0.45 * Math.abs(Math.sin(t * 3 + e.d))})`;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 6.28); ctx.fill();
+      });
+      for (let i = fx.parts.length - 1; i >= 0; i--) {
+        const p = fx.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.04;
+        if (p.life <= 0) { fx.parts.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 3, 3);
+      }
+      ctx.globalAlpha = 1;
+    }
+    function initFX() { fx.cvs = document.getElementById('fx-canvas'); fx.ctx = fx.cvs.getContext('2d'); sizeFX(); requestAnimationFrame(loopFX); }
+    function shake() { const c = document.getElementById('game-canvas'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+
+    // ===== v7：3D 魔龍（Three.js），面向玩家鍵盤吐火球 =====
+    const boss3d = { ok: false, cam: null, canvas: null, breath: 0, flash: 0, setTheme: () => {} };
+    function bossSpit() { boss3d.breath = 0.55; }
+    function bossHit() { boss3d.flash = 0.15; }
+    function setBossTheme(ab) { if (boss3d.ok) boss3d.setTheme(ab); }
+    function bossMouth() {
+      const v = new THREE.Vector3(0, -0.75, 1.3).project(boss3d.cam);
+      const cr = boss3d.canvas.getBoundingClientRect(), gr = document.getElementById('game-canvas').getBoundingClientRect();
+      return { x: cr.left - gr.left + (v.x * 0.5 + 0.5) * cr.width, y: cr.top - gr.top + (-v.y * 0.5 + 0.5) * cr.height };
+    }
+    function initBoss3D() {
+      if (!window.THREE) return;
+      const T = THREE, W = 300, H = 190, cv = document.createElement('canvas');
+      cv.id = 'boss3d';
+      try {
+        const r = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+        r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setSize(W, H, false);
+        cv.style.width = W + 'px'; cv.style.height = H + 'px';
+        const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, W / H, 0.1, 50);
+        cam.position.set(0, 0.2, 6.4); cam.lookAt(0, 0, 0);
+        scene.add(new T.AmbientLight(0x998877, 0.75));
+        const sun = new T.DirectionalLight(0xffffff, 0.95); sun.position.set(1, 3, 5); scene.add(sun);
+        const mouthLight = new T.PointLight(0xff7a18, 0, 7); mouthLight.position.set(0, -0.5, 1.8); scene.add(mouthLight);
+        const M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: 0.65, metalness: 0.1 }, o || {}));
+        const m = {
+          body: M(0x9a1b1b), jaw: M(0x6e1010), horn: M(0xe8dcb0), tooth: M(0xfff7e0),
+          eye: M(0xffd500, { emissive: 0xffa000, emissiveIntensity: 1.2 }),
+          wing: M(0x5a0d0d, { side: T.DoubleSide }),
+          glow: new T.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0 })
+        };
+        const head = new T.Group(); scene.add(head);
+        const add = (geo, mat, p, s, rot, parent) => {
+          const o = new T.Mesh(geo, mat); o.position.set(p[0], p[1], p[2]);
+          if (s) o.scale.set(s[0], s[1], s[2]); if (rot) o.rotation.set(rot[0], rot[1], rot[2]);
+          (parent || head).add(o); return o;
+        };
+        add(new T.SphereGeometry(1, 12, 9), m.body, [0, 0.25, 0], [1.15, 0.85, 1]);
+        add(new T.SphereGeometry(1, 12, 9), m.body, [0, -0.1, 0.9], [0.62, 0.42, 0.95]);
+        const wings = [];
+        [-1, 1].forEach(sx => {
+          add(new T.ConeGeometry(0.17, 1.2, 8), m.horn, [sx * 0.62, 1.05, -0.15], null, [-0.45, 0, -sx * 0.5]);
+          add(new T.SphereGeometry(0.14, 10, 8), m.eye, [sx * 0.5, 0.5, 0.78]);
+          add(new T.BoxGeometry(0.4, 0.07, 0.2), m.jaw, [sx * 0.5, 0.68, 0.82], null, [0, 0, -sx * 0.35]);
+          const w = new T.Group(); w.position.set(sx * 0.95, 0.3, -0.3); w.scale.x = sx; head.add(w);
+          const sh = new T.Shape();
+          sh.moveTo(0, 0); sh.lineTo(0.8, 1.3); sh.lineTo(1.3, 0.5); sh.lineTo(2.1, 1); sh.lineTo(1.9, 0); sh.lineTo(2.3, -0.7); sh.lineTo(1, -0.3); sh.lineTo(0, -0.45);
+          w.add(new T.Mesh(new T.ShapeGeometry(sh), m.wing)); wings.push(w);
+        });
+        const jaw = new T.Group(); jaw.position.set(0, -0.55, 0.35); head.add(jaw);
+        add(new T.SphereGeometry(1, 12, 8), m.jaw, [0, -0.05, 0.55], [0.55, 0.17, 0.8], null, jaw);
+        add(new T.SphereGeometry(0.5, 10, 8), m.glow, [0, 0.12, 0.6], [1, 0.5, 1], null, jaw);
+        for (let i = 0; i < 5; i++) {
+          const x = -0.36 + i * 0.18, k = Math.abs(i - 2);
+          add(new T.ConeGeometry(0.055, 0.22, 6), m.tooth, [x, -0.6, 1.0 - k * 0.07], null, [Math.PI, 0, 0]);
+          add(new T.ConeGeometry(0.05, 0.18, 6), m.tooth, [x * 0.85, 0.1, 0.95 - k * 0.08], null, null, jaw);
+        }
+        boss3d.setTheme = ab => {
+          m.body.color.setHex(ab ? 0x4c1d95 : 0x9a1b1b); m.jaw.color.setHex(ab ? 0x2e1065 : 0x6e1010);
+          m.wing.color.setHex(ab ? 0x2a0a55 : 0x5a0d0d); m.eye.color.setHex(ab ? 0xff3df2 : 0xffd500);
+          m.eye.emissive.setHex(ab ? 0xd000ff : 0xffa000); m.glow.color.setHex(ab ? 0xc084fc : 0xff8a1f);
+          mouthLight.color.setHex(ab ? 0xb15cff : 0xff7a18); head.scale.setScalar(ab ? 1.12 : 1);
+        };
+        let last = 0;
+        const frame = ts => {
+          requestAnimationFrame(frame);
+          if (document.getElementById('boss-container').style.display !== 'flex') { last = ts; return; }
+          const dt = Math.min(0.05, (ts - last) / 1000); last = ts; const t = ts / 1000;
+          head.position.y = Math.sin(t * 1.6) * 0.12; head.rotation.y = Math.sin(t * 0.9) * 0.18; head.rotation.x = 0.1;
+          wings.forEach(w => { w.rotation.z = Math.sin(t * 3.2) * 0.35 * w.scale.x; });
+          boss3d.breath = Math.max(0, boss3d.breath - dt);
+          const open = boss3d.breath > 0 ? 0.6 : 0.06 + Math.sin(t * 2) * 0.03;
+          jaw.rotation.x += (open - jaw.rotation.x) * 0.25;
+          m.glow.opacity += ((boss3d.breath > 0 ? 0.9 : 0) - m.glow.opacity) * 0.25;
+          mouthLight.intensity = m.glow.opacity * 2.4;
+          m.eye.emissiveIntensity = 1 + Math.sin(t * 4) * 0.4;
+          boss3d.flash = Math.max(0, boss3d.flash - dt);
+          m.body.emissive.setHex(boss3d.flash > 0 ? 0xff3322 : 0x000000);
+          r.render(scene, cam);
+        };
+        document.getElementById('boss-container').appendChild(cv);
+        document.getElementById('boss-icon').style.display = 'none';
+        boss3d.cam = cam; boss3d.canvas = cv; boss3d.ok = true;
+        requestAnimationFrame(frame);
+      } catch (err) { console.warn('3D boss unavailable, using 2D fallback', err); }
+    }
+
+    // ===== v8：漸進式解鎖（每階段 4 次擊殺，新鍵優先出現） =====
+    const HITS_PER_PHASE = 4;
+    let shownPhase = -1;
+    const grow = groups => groups.map((g, i) => ({
+      fresh: g,
+      pool: groups.slice(0, i + 1).flat(),
+      label: `✨ 新鍵解鎖：${g.join(' ')}（${[...new Set(g.map(k => FINGERS[fingerOf(k)].name))].join('、')}）`
+    }));
+    const PHASES = {
+      1: grow([["F","J"], ["D","K"], ["S","L"], ["A",";"], ["G","H"]]),
+      2: grow([["R","U"], ["E","I"], ["W","O"], ["Q","P"], ["T","Y"]]),
+      3: grow([["V","M"], ["C","B"], ["X","N"], ["Z"]]),
+      4: [
+        { pool: ["add","ask","all","dad","gas","sky","fix","zip","joy","cup","wax","vow"], label: '📖 短單字：3 個字母' },
+        { pool: ["fall","lamp","kind","jump","game","code","quiz","type","wolf","cave","wave","next"], label: '📖 單字加長：4 個字母' },
+        { pool: ["flask","power","quiet","write","glass","magic","jelly","vivid","plant","crown"], label: '📖 單字再加長：5 個字母' }
+      ],
+      5: [{ pool: levelKeyPool[5] }],
+      6: [{ pool: levelKeyPool[6] }]
+    };
+    function showUnlock(text) {
+      if (!text) return;
+      const b = document.getElementById('unlock-banner');
+      b.innerText = text; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    }
+    function pickWord() {
+      const idx = Math.min(PHASES[level].length - 1, Math.floor(levelHits / HITS_PER_PHASE));
+      const ph = PHASES[level][idx];
+      if (idx !== shownPhase) { shownPhase = idx; showUnlock(ph.label); }
+      const src = (ph.fresh && Math.random() < 0.6) ? ph.fresh : ph.pool;
+      return weightedPick(src);
+    }
+
+    // ===== v9：過關門檻、關卡選擇與存檔 =====
+    const SAVE_KEY = 'spellcraft-save-v1';
+    const TIERS = ["🌱 初級", "📜 中級", "⚔️ 上級", "🔥 王級", "👑 神級"];
+    const STAGE_NAMES = ['中排', '上排', '下排', '短單字', '遠古魔龍', '深淵魔龍'];
+    let save = { unlocked: 1, best: {}, errs: {} };
+    let failCount = {};
+    function loadSave() {
+      try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.unlocked) save = s; } catch (e) {}
+      save.errs = save.errs || {};
+    }
+    function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+    function saveProgress(lvl, tier) {
+      const old = save.best[lvl];
+      save.best[lvl] = old === undefined ? tier : Math.max(old, tier);
+      save.unlocked = Math.max(save.unlocked, Math.min(6, lvl + 1));
+      writeSave(); renderStageSelect();
+    }
+    function renderStageSelect() {
+      const el = document.getElementById('stage-select'); el.innerHTML = '';
+      for (let n = 1; n <= 6; n++) {
+        const open = n <= save.unlocked, best = save.best[n];
+        const b = document.createElement('button');
+        b.className = 'stage-btn'; b.disabled = !open;
+        b.innerHTML = `<b>${n}</b><span>${STAGE_NAMES[n - 1]}</span><em>${open ? (best === undefined ? '—' : TIERS[best].split(' ')[0]) : '🔒'}</em>`;
+        b.onclick = () => startGame(n);
+        el.appendChild(b);
+      }
+      document.getElementById('start-btn').innerText = save.unlocked > 1 ? `繼續詠唱試煉（第 ${save.unlocked} 關）` : '開始詠唱試煉';
+    }
+    function tierIndex(lvl, sc) {
+      const acc = stageKeystrokes > 0 ? (stageCorrect / stageKeystrokes) * 100 : 100;
+      const pct = sc / stageMax(lvl);
+      return (pct >= 0.676 && acc >= 95) ? 4 : (pct >= 0.556 && acc >= 88) ? 3 : (pct >= 0.41 && acc >= 80) ? 2 : (pct >= 0.266 && acc >= 70) ? 1 : 0;
+    }
+    function stopPlay() {
+      isPlaying = false; clearInterval(gameInterval); clearInterval(spawnInterval); clearCanvasElements(); updateHint();
+    }
+    function completeStage(forced) {
+      const tier = tierIndex(level, levelScore);
+      if (!forced && tier < 1) { failStage(); return; }
+      failCount[level] = 0;
+      if (!forced) saveProgress(level, tier);
+      if (level === 6) gameOver(true); else triggerLevelUp(level + 1, STAGE_DESC[level]);
+    }
+    function failStage() {
+      stopPlay(); writeSave();
+      failCount[level] = (failCount[level] || 0) + 1;
+      const topErr = Object.keys(stageErrors).sort((a, b) => stageErrors[b] - stageErrors[a]).slice(0, 3)
+        .map(k => `${showKey(k)}(${stageErrors[k]})`).join(' ');
+      document.getElementById('retry-desc').innerHTML =
+        `過關需要 <b>📜 中級</b>：正確率 ≥ 70%，且得分 ≥ 該關滿分的 27%<br>` +
+        `你的成績：ACC <b>${stageAcc()}%</b>｜得分 <b>${Math.round(levelScore / stageMax(level) * 100)}%</b>` +
+        (topErr ? `<br>最常按錯：${topErr}` : '') + `<br><span style="font-size:12px">放慢一點、先求準，速度會自然上來。</span>`;
+      document.getElementById('skip-btn').style.display = failCount[level] >= 2 ? 'inline-block' : 'none';
+      document.getElementById('retry-screen').style.display = 'flex';
+    }
+    function skipStage(forced) {      // 連續失敗後「先繼續」，或 Demo 的 F8
+      failCount[level] = 0; hideOverlays();
+      if (!forced) saveProgress(level, 0);
+      if (level === 6) gameOver(true); else triggerLevelUp(level + 1, STAGE_DESC[level]);
+    }
+    function toMenu() {
+      stopPlay(); writeSave(); hideOverlays();
+      document.getElementById('boss-container').style.display = 'none';
+      const gc = document.getElementById('game-canvas'); gc.classList.remove('boss5', 'boss6');
+      renderStageSelect();
+      document.getElementById('start-screen').style.display = 'flex';
+    }
+
+    // ===== v10：自適應弱點補強（錯越多出現越頻繁，答對會慢慢消退） =====
+    const errOf = ch => (save.errs[ch.toUpperCase()] || 0);
+    const wordWeight = w => 1 + [...w].reduce((a, ch) => a + (ch === ' ' ? 0 : Math.min(errOf(ch), 10) * 0.5), 0);
+    function weightedPick(list) {
+      let tot = 0;
+      const ws = list.map(w => { const x = (w === lastSpawnedWord && list.length > 1) ? 0 : wordWeight(w); tot += x; return x; });
+      let r = Math.random() * tot;
+      for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; }
+      return list[list.length - 1];
+    }
+    function weakKeys(n) {
+      return Object.keys(save.errs).filter(k => save.errs[k] >= 1 && k.trim()).sort((a, b) => save.errs[b] - save.errs[a]).slice(0, n);
+    }
+    function paintHeat() {
+      keysLayout.flat().forEach(k => {
+        const el = document.getElementById(keyId(k));
+        if (el) el.style.setProperty('--heat', Math.min(0.75, (save.errs[k] || 0) / 6 * 0.75).toFixed(2));
+      });
+    }
+
+    const stageWpm = () => stageMs < 2000 ? 0 : Math.round((stageCorrect / 5) / (stageMs / 60000));
+    const stageAcc = () => stageKeystrokes > 0 ? Math.round((stageCorrect / stageKeystrokes) * 100) : 100;
+    const showKey = k => k === ' ' ? '␣' : k;
+    const isShown = id => getComputedStyle(document.getElementById(id)).display !== 'none';
+
+    function resetStageStats() { stageKeystrokes = 0; stageCorrect = 0; stageMs = 0; stageErrors = {}; }
+    function hideOverlays() {
+      ['start-screen', 'level-up-screen', 'gameover-screen', 'retry-screen'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+      });
+    }
+
+    function syncHintBtn() {
+      document.getElementById('hint-btn').innerText = `🎯 指法提示：${hintOn ? '開' : '關'}（Tab）`;
+    }
+    function applyStageUI() {
+      if (level >= 5) setupBossStage();
+      else document.getElementById('boss-container').style.display = 'none';
+      hintOn = level <= 3;      // 前 3 關預設顯示提示，之後逐步淡出
+      syncHintBtn();
+      hintedId = null;
+      shownPhase = -1;
+      const gc = document.getElementById('game-canvas');
+      gc.classList.toggle('boss5', level === 5);
+      gc.classList.toggle('boss6', level === 6);
+      setBossTheme(level === 6);
+    }
+
+    function beginPlay() {
+      isPlaying = true;
+      lastTick = Date.now();
+      resetSpawning();
+      if (gameInterval) clearInterval(gameInterval);
+      gameInterval = setInterval(updateGame, 30);
+      updateHUD();
+    }
+
+    function startGame(from) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      hp = 100; score = 0; levelScore = 0; combo = 0; level = Number.isInteger(from) ? from : 1; levelHits = 0; failCount = {};
+      totalKeystrokes = 0; correctKeystrokes = 0; totalMs = 0; errorHeatmap = {};
+      resetStageStats();
+      clearCanvasElements();
+      lastSpawnedWord = "";
+      hideOverlays();
+      applyStageUI();
+      beginPlay();
+    }
+
+    // 失敗後只重打「當前關卡」，不回到第 1 關
+    function retryStage() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      score = Math.max(0, score - levelScore);
+      hp = 100; combo = 0; levelHits = 0; levelScore = 0;
+      resetStageStats();
+      clearCanvasElements();
+      lastSpawnedWord = "";
+      hideOverlays();
+      applyStageUI();
+      beginPlay();
+    }
+
+    function clearCanvasElements() {
+      enemies.forEach(e => e.el.remove());
+      waterSpells.forEach(s => s.el.remove());
+      enemies = [];
+      waterSpells = [];
+      activeTarget = null;
+    }
+
+    function resetSpawning() {
+      if (spawnInterval) clearInterval(spawnInterval);
+      const spawnTime = Math.max(1600, 2600 - (level * 180));
+      spawnInterval = setInterval(spawnEnemy, spawnTime);
+    }
+
+    function setupBossStage() {
+      const bossUI = document.getElementById('boss-container');
+      const bossTitle = document.getElementById('boss-title-text');
+      const bossIcon = document.getElementById('boss-icon');
+      const bossBarFill = document.getElementById('boss-hp-fill');
+
+      bossUI.style.display = 'flex';
+
+      if (level === 5) {
+        maxBossHp = 120;
+        bossHp = maxBossHp;
+        bossTitle.innerText = "🐉 遠古魔龍 (BOSS)";
+        bossTitle.style.color = "#fca5a5";
+        bossIcon.innerText = "🐉";
+        bossIcon.classList.remove('abyssal');
+        bossBarFill.classList.remove('abyssal-fill');
+      } else if (level === 6) {
+        maxBossHp = 180;
+        bossHp = maxBossHp;
+        bossTitle.innerText = "🐲 深淵魔龍 (BOSS)";
+        bossTitle.style.color = "#c084fc";
+        bossIcon.innerText = "🐲";
+        bossIcon.classList.add('abyssal');
+        bossBarFill.classList.add('abyssal-fill');
+      }
+      updateBossHPBar();
+    }
+
+    function updateBossHPBar() {
+      const fill = document.getElementById('boss-hp-fill');
+      const pct = Math.max(0, (bossHp / maxBossHp) * 100);
+      fill.style.width = pct + '%';
+    }
+
+    function spawnEnemy() {
+      if (!isPlaying) return;
+      if (enemies.length >= 2) return;
+
+      let word = pickWord();
+      lastSpawnedWord = word;
+
+      const canvas = document.getElementById('game-canvas');
+      const lane = Math.floor(Math.random() * (canvas.clientWidth - 160)) + 10;
+      let x = lane, y0 = 0;
+      const fromBoss = level >= 5 && boss3d.ok;
+      if (fromBoss) { const m = bossMouth(); x = m.x - 30; y0 = m.y - 46; bossSpit(); }
+
+      const el = document.createElement('div');
+      el.className = 'fireball-container' + (level === 6 ? ' abyss' : '');
+      el.innerHTML = `
+        <div class="fire-tail"></div>
+        <div class="fireball-head">${word}</div>
+      `;
+      el.style.left = x + 'px';
+      el.style.top = y0 + 'px';
+      canvas.appendChild(el);
+
+      playFireSwoosh();
+      enemies.push({ word, typedIndex: 0, x, y: y0, tx: lane, speed: 0.4 + (level * 0.05) + (fromBoss ? 0.12 : 0), el });
+    }
+
+    function renderWordProgress(enemy) {
+      const headEl = enemy.el.querySelector('.fireball-head');
+      const typed = enemy.word.substring(0, enemy.typedIndex);
+      const remaining = enemy.word.substring(enemy.typedIndex);
+      headEl.innerHTML = `<span class="typed-char">${typed.replace(/ /g, '␣')}</span>${remaining.replace(/ /g, '␣')}`;
+    }
+
+    function shootWaterOrb(targetX, targetY, targetEnemy) {
+      const canvas = document.getElementById('game-canvas');
+      const staffContainer = document.getElementById('mage-staff-container');
+
+      const staffX = canvas.clientWidth / 2;
+      const staffY = canvas.clientHeight - 30;
+
+      const angleRad = Math.atan2(targetY - staffY, (targetX + 30) - staffX);
+      const angleDeg = (angleRad * 180 / Math.PI) + 90;
+      staffContainer.style.transform = `rotate(${angleDeg}deg)`;
+
+      const el = document.createElement('div');
+      el.className = 'water-orb';
+      el.style.left = staffX + 'px';
+      el.style.top = staffY + 'px';
+      canvas.appendChild(el);
+
+      waterSpells.push({ x: staffX, y: staffY, targetEnemy: targetEnemy, el: el });
+    }
+
+    function createExplosion(x, y) {
+      const canvas = document.getElementById('game-canvas');
+      const exp = document.createElement('div');
+      exp.className = 'explosion';
+      exp.style.left = x + 'px';
+      exp.style.top = y + 'px';
+      canvas.appendChild(exp);
+      burst(x, y);
+      setTimeout(() => exp.remove(), 300);
+    }
+
+    // 評級：分數以「該關理論滿分的比例」換算，Boss 關也有機會拿到神級
+    function getStageRankTitle(lvl, curScore) {
+      let baseJob = "元素使";
+      if (lvl === 3 || lvl === 4) baseJob = "魔導士";
+      else if (lvl >= 5) baseJob = "大賢者";
+
+      const acc = stageKeystrokes > 0 ? (stageCorrect / stageKeystrokes) * 100 : 100;
+      const pct = curScore / stageMax(lvl);
+
+      let rankTier = "🌱 初級";
+      if (pct >= 0.676 && acc >= 95) rankTier = "👑 神級";
+      else if (pct >= 0.556 && acc >= 88) rankTier = "🔥 王級";
+      else if (pct >= 0.41 && acc >= 80) rankTier = "⚔️ 上級";
+      else if (pct >= 0.266 && acc >= 70) rankTier = "📜 中級";
+
+      return `${rankTier}${baseJob}`;
+    }
+
+    function triggerLevelUp(nextLvl, desc) {
+      isPlaying = false;
+      clearInterval(gameInterval);
+      clearInterval(spawnInterval);
+      clearCanvasElements();
+
+      const rankTitle = getStageRankTitle(level, levelScore);
+      const topErr = Object.keys(stageErrors).sort((a, b) => stageErrors[b] - stageErrors[a]).slice(0, 3)
+        .map(k => `${showKey(k)}(${stageErrors[k]})`).join(' ');
+
+      document.getElementById('rank-title-text').innerText = `恭喜獲得：${rankTitle}`;
+      document.getElementById('level-up-desc').innerHTML =
+        `${desc}<br><br>📊 本關 WPM <b>${stageWpm()}</b>｜ACC <b>${stageAcc()}%</b>` +
+        (topErr ? `｜易錯鍵 ${topErr}` : '') +
+        (weakKeys(3).length ? `<br>🎯 弱點鍵會更常出現：${weakKeys(3).map(showKey).join(' ')}` : '');
+      document.getElementById('level-up-screen').style.display = 'flex';
+
+      level = nextLvl;
+      levelHits = 0;
+      levelScore = 0;
+      resetStageStats();
+      applyStageUI();
+      updateHUD();
+      updateHint();
+    }
+
+    function resumeNextLevel() {
+      document.getElementById('level-up-screen').style.display = 'none';
+      beginPlay();
+    }
+
+    function updateGame() {
+      if (!isPlaying) return;
+      const now = Date.now();
+      const dt = Math.min(100, now - lastTick);
+      lastTick = now;
+      stageMs += dt; totalMs += dt;
+      if (now - lastHud > 300) { lastHud = now; updateHUD(); }
+
+      const canvasHeight = document.getElementById('game-canvas').clientHeight;
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        let e = enemies[i];
+        e.y += e.speed;
+        if (e.tx !== undefined) { e.x += (e.tx - e.x) * 0.025; e.el.style.left = e.x + 'px'; }
+        e.el.style.top = e.y + 'px';
+
+        if (e.y >= canvasHeight - 65) {
+          hp -= 10;
+          shake();
+          combo = 0;
+          if (activeTarget === e) activeTarget = null;
+          playSteamExplosion();
+          createExplosion(e.x + 30, canvasHeight - 20);
+          e.el.remove();
+          enemies.splice(i, 1);
+          updateHUD();
+
+          if (hp <= 0) { gameOver(false); return; }
+        }
+      }
+
+      for (let i = waterSpells.length - 1; i >= 0; i--) {
+        let s = waterSpells[i];
+        const target = s.targetEnemy;
+
+        if (!enemies.includes(target)) {
+          s.el.remove();
+          waterSpells.splice(i, 1);
+          continue;
+        }
+
+        const targetX = target.x + 30;
+        const targetY = target.y + 40;
+        const dx = targetX - s.x;
+        const dy = targetY - s.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 25) {
+          s.el.remove();
+          waterSpells.splice(i, 1);
+
+          createExplosion(targetX, targetY);
+          playSteamExplosion();
+
+          const eIdx = enemies.indexOf(target);
+          if (eIdx !== -1) {
+            if (activeTarget === target) activeTarget = null;
+            target.el.remove();
+            enemies.splice(eIdx, 1);
+            combo++;
+            levelHits++;
+            const earned = 15 + combo * 3;
+            score += earned;
+            levelScore += earned;
+
+            if (level >= 5) {
+              bossHp -= BOSS_DMG;
+              updateBossHPBar();
+              bossHit();
+            }
+            updateHUD();
+
+            if ((level <= 4 && levelHits >= STAGE_HITS[level]) || (level >= 5 && bossHp <= 0)) {
+              completeStage();
+              return;
+            }
+          }
+        } else {
+          s.x += (dx / dist) * 25;
+          s.y += (dy / dist) * 25;
+          s.el.style.left = s.x + 'px';
+          s.el.style.top = s.y + 'px';
+        }
+      }
+      updateHint();
+    }
+
+    function updateHUD() {
+      document.getElementById('hp-val').innerText = Math.max(0, hp);
+      document.getElementById('score-val').innerText = score;
+      document.getElementById('level-val').innerText = level + '/6';
+      document.getElementById('wpm-val').innerText = stageWpm();
+      document.getElementById('acc-val').innerText = stageAcc() + '%';
+    }
+
+    function gameOver(win) {
+      lastWin = win; writeSave();
+      isPlaying = false;
+      clearInterval(gameInterval);
+      clearInterval(spawnInterval);
+      clearCanvasElements();
+      updateHint();
+
+      const screen = document.getElementById('gameover-screen');
+      const finalWpm = totalMs < 2000 ? 0 : Math.round((correctKeystrokes / 5) / (totalMs / 60000));
+      const finalAcc = totalKeystrokes > 0 ? Math.round((correctKeystrokes / totalKeystrokes) * 100) : 100;
+      const finalRankTitle = getStageRankTitle(level, levelScore);
+
+      if (win) {
+        document.getElementById('end-title').innerText = '🎉 成功討伐深淵魔龍！';
+        document.getElementById('end-desc').innerHTML = `
+          完美擊退深淵魔龍！<br>
+          最終評定位階：<b style="color:#854d0e; font-size: 20px;">${finalRankTitle}</b><br>
+        `;
+        document.getElementById('restart-btn').innerText = '再玩一次（從第 1 關）';
+      } else {
+        document.getElementById('end-title').innerText = '💀 試煉失敗';
+        document.getElementById('end-desc').innerHTML = `
+          當前關卡評定：<b style="color:#854d0e; font-size: 18px;">${finalRankTitle}</b><br>
+          <span style="color:#dc2626; font-size:13px; font-weight:bold;">高階咒語錯字率偏高，請提升盲打精準度！</span>
+        `;
+        document.getElementById('restart-btn').innerText = `重試第 ${level} 關`;
+      }
+
+      let heatmapHtml = `<b>平均速度:</b> <span style="color:#854d0e; font-weight:bold;">${finalWpm} WPM</span> | <b>準確率:</b> <span style="color:#854d0e; font-weight:bold;">${finalAcc}%</span><br>`;
+      const sortedErrors = Object.keys(errorHeatmap).sort((a, b) => errorHeatmap[b] - errorHeatmap[a]);
+
+      if (sortedErrors.length > 0) {
+        heatmapHtml += `<div style="margin-top:6px; font-weight:bold;">高頻易錯鍵熱點 (Heatmap):</div> `;
+        sortedErrors.slice(0, 4).forEach(k => {
+          heatmapHtml += `<span class="heatmap-tag">${showKey(k)} (${errorHeatmap[k]}次)</span>`;
+        });
+      } else {
+        heatmapHtml += `<div style="margin-top:6px; color:#16a34a; font-weight:bold;">✨ 完美表現！未出現明顯易錯按鍵。</div>`;
+      }
+
+      document.getElementById('heatmap-content').innerHTML = heatmapHtml;
+      screen.style.display = 'flex';
+    }
+
+    function cancelActiveTarget() {
+      if (activeTarget) {
+        activeTarget.typedIndex = 0;
+        renderWordProgress(activeTarget);
+        activeTarget = null;
+      }
+    }
+
+    // ⚡ Demo 快捷鍵（F8 或 ~）：開始 → 繼續 → 直接過關
+    function forcePassLevel() {
+      if (isShown('start-screen')) { startGame(); return; }
+      if (isShown('level-up-screen')) { resumeNextLevel(); return; }
+      if (isShown('retry-screen')) { skipStage(true); return; }
+      if (isShown('gameover-screen') || !isPlaying) return;
+
+      if (level >= 5) { bossHp = 0; updateBossHPBar(); }
+      else levelHits = STAGE_HITS[level];
+      completeStage(true);
+    }
+
+    // ---- 指法提示：亮起「下一個該按的鍵」 ----
+    function liveEnemies() { return enemies.filter(e => e.typedIndex < e.word.length); }
+    function lowestEnemy(list) { return list.reduce((a, b) => b.y > a.y ? b : a); }
+
+    function currentTargetChar() {
+      let t = (activeTarget && enemies.includes(activeTarget)) ? activeTarget : null;
+      if (!t) {
+        const live = liveEnemies();
+        if (live.length) t = lowestEnemy(live);
+      }
+      return t ? t.word[t.typedIndex] : null;
+    }
+
+    function updateHint() {
+      let id = null;
+      if (isPlaying && hintOn) {
+        const c = currentTargetChar();
+        if (c) id = keyId(c.toUpperCase());
+      }
+      if (id === hintedId) return;
+      if (hintedId) { const o = document.getElementById(hintedId); if (o) o.classList.remove('hint'); }
+      if (id) { const n = document.getElementById(id); if (n) n.classList.add('hint'); }
+      hintedId = id;
+    }
+
+    function recordResult(ok, expected) {
+      totalKeystrokes++; stageKeystrokes++;
+      if (ok) {
+        correctKeystrokes++; stageCorrect++;
+        const k = (expected || '').toUpperCase();
+        if (save.errs[k] > 0) { save.errs[k] = Math.max(0, save.errs[k] - 0.25); paintHeat(); }
+        return;
+      }
+      errorHeatmap[expected] = (errorHeatmap[expected] || 0) + 1;
+      const K = expected.toUpperCase(); save.errs[K] = (save.errs[K] || 0) + 1; paintHeat();
+      stageErrors[expected] = (stageErrors[expected] || 0) + 1;
+      combo = 0;
+      score = Math.max(0, score - 10);
+      levelScore = Math.max(0, levelScore - 10);
+    }
+
+    function handleKeyPress(k) {
+      if (!isPlaying) return;
+
+      const inputChar = (level <= 3) ? k.toUpperCase() : k.toLowerCase();
+
+      const keyEl = document.getElementById(keyId(inputChar.toUpperCase()));
+      if (keyEl) {
+        keyEl.classList.add('active');
+        setTimeout(() => keyEl.classList.remove('active'), 120);
+      }
+
+      if (activeTarget && enemies.includes(activeTarget)) {
+        const expected = activeTarget.word[activeTarget.typedIndex];
+        if (inputChar === expected) {
+          recordResult(true, inputChar);
+          activeTarget.typedIndex++;
+          renderWordProgress(activeTarget);
+          if (activeTarget.typedIndex >= activeTarget.word.length) {
+            shootWaterOrb(activeTarget.x, activeTarget.y, activeTarget);
+            activeTarget = null;
+          }
+        } else {
+          recordResult(false, expected);
+        }
+      } else {
+        const live = liveEnemies();
+        if (live.length === 0) return;          // 畫面沒有目標時不算錯誤
+
+        const targetEnemy = live.find(e => e.word[e.typedIndex] === inputChar);
+        if (targetEnemy) {
+          recordResult(true, inputChar);
+          targetEnemy.typedIndex++;
+          renderWordProgress(targetEnemy);
+          if (targetEnemy.typedIndex >= targetEnemy.word.length) {
+            shootWaterOrb(targetEnemy.x, targetEnemy.y, targetEnemy);
+          } else {
+            activeTarget = targetEnemy;
+          }
+        } else {
+          const ref = lowestEnemy(live);        // 熱點一律記「應該按的鍵」
+          recordResult(false, ref.word[ref.typedIndex]);
+        }
+      }
+      updateHUD();
+      updateHint();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;   // 不干擾 Ctrl+R、F5 等瀏覽器快捷鍵
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+
+      // Demo 快捷鍵：F8 或 ~（用 e.code，與輸入法無關）
+      if (e.code === 'F8' || e.code === 'Backquote') {
+        e.preventDefault();
+        forcePassLevel();
+        return;
+      }
+      if (e.code === 'Escape') { toMenu(); return; }
+      if (e.code === 'Tab') { e.preventDefault(); hintOn = !hintOn; syncHintBtn(); updateHint(); return; }
+      if (e.code === 'F9') { e.preventDefault(); save.unlocked = 6; writeSave(); renderStageSelect(); return; }
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        if (isShown('start-screen')) startGame(save.unlocked);
+        else if (isShown('level-up-screen')) resumeNextLevel();
+        else if (isShown('retry-screen')) document.getElementById('retry-btn').click();
+        else if (isShown('gameover-screen')) document.getElementById('restart-btn').click();
+        return;
+      }
+      if (e.code === 'Backspace' || e.code === 'Delete') { cancelActiveTarget(); return; }
+      if (e.repeat) return;
+
+      // 只接受字母、分號、空白；Shift / Tab / F 鍵等一律忽略，不算錯字
+      let k = null;
+      if (/^Key[A-Z]$/.test(e.code)) k = e.code.slice(3);
+      else if (e.code === 'Semicolon') k = ';';
+      else if (e.code === 'Space') { k = ' '; if (isPlaying) e.preventDefault(); }
+      if (k === null) return;
+      handleKeyPress(k);
+    });
+
+    document.getElementById('start-btn').addEventListener('click', () => startGame(save.unlocked));
+    document.getElementById('retry-btn').addEventListener('click', retryStage);
+    document.getElementById('skip-btn').addEventListener('click', () => skipStage(false));
+    document.getElementById('menu-btn').addEventListener('click', (ev) => { toMenu(); ev.currentTarget.blur(); });
+    document.getElementById('next-level-btn').addEventListener('click', resumeNextLevel);
+    document.getElementById('restart-btn').addEventListener('click', () => { lastWin ? startGame() : retryStage(); });
+    document.getElementById('hint-btn').addEventListener('click', (ev) => {
+      hintOn = !hintOn; syncHintBtn(); updateHint(); ev.currentTarget.blur();
+    });
+
+    drawMedievalBackground();
+    initKeyboard();
+    syncHintBtn();
+    updateHUD();
+
+    loadSave();
+    renderStageSelect();
+    paintHeat();
+    window.addEventListener('beforeunload', writeSave);
+    document.getElementById('reset-btn').addEventListener('click', (ev) => {
+      if (!confirm('確定清除所有進度與弱點紀錄？')) return;
+      save = { unlocked: 1, best: {}, errs: {} }; writeSave(); renderStageSelect(); paintHeat(); ev.currentTarget.blur();
+    });
+    initFX();
+    initBoss3D();
+    window.addEventListener('resize', () => { drawMedievalBackground(); sizeFX(); });
+  </script>
+</body>
+</html>
